@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Performance Prediction System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: fadeInUp 0.6s ease-out;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+            font-size: 0.95em;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            background: #f9f9f9;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-with-icon {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 1.2em;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-loading::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            left: 50%;
+            margin-left: -10px;
+            margin-top: -10px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #message {
+            margin-top: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            animation: slideIn 0.3s ease-out;
+            display: none;
+        }
+
+        #message.show {
+            display: block;
+        }
+
+        .success {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .error {
+            background: linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%);
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        .prediction-result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            animation: scaleIn 0.5s ease-out;
+        }
+
+        .prediction-result.passed {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            color: #155724;
+        }
+
+        .prediction-result.failed {
+            background: linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%);
+            color: #721c24;
+        }
+
+        .prediction-result h3 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+
+        .probability-bars {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .probability-bar {
+            flex: 1;
+        }
+
+        .probability-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            height: 25px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 12px;
+            transition: width 1s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.85em;
+        }
+
+        .progress-fill.passed {
+            background: linear-gradient(90deg, #84fab0 0%, #8fd3f4 100%);
+        }
+
+        .progress-fill.failed {
+            background: linear-gradient(90deg, #fbc2eb 0%, #a6c1ee 100%);
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr {
+            transition: all 0.3s ease;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+            transform: scale(1.01);
+        }
+
+        .prediction-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .prediction-badge.passed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .prediction-badge.failed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+            
+            .probability-bars {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 Student Performance Prediction</h1>
+            <p>Predict student success based on study and sleep patterns</p>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom: 20px; color: #667eea;">Make Prediction</h2>
+            <form id="predictionForm">
+                <div class="form-group">
+                    <label for="study_hours">📚 Study Hours</label>
+                    <div class="input-with-icon">
+                        <input type="number" id="study_hours" name="study_hours" step="0.1" min="0" max="24" required placeholder="Enter study hours (e.g., 8.5)">
+                        <span class="input-icon">⏰</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="sleep_hours">😴 Sleep Hours</label>
+                    <div class="input-with-icon">
+                        <input type="number" id="sleep_hours" name="sleep_hours" step="0.1" min="0" max="24" required placeholder="Enter sleep hours (e.g., 7.0)">
+                        <span class="input-icon">🌙</span>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn" id="predictBtn">
+                    <span id="btnText">🔮 Predict</span>
+                </button>
+            </form>
+
+            <div id="message"></div>
+            <div id="predictionResult"></div>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom: 20px; color: #667eea;">📊 Recent Predictions</h2>
+            <div class="table-container">
+                {% if predictions %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Study Hours</th>
+                            <th>Sleep Hours</th>
+                            <th>Prediction</th>
+                            <th>Probability (Passed)</th>
+                            <th>Probability (Failed)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for prediction in predictions %}
+                        <tr>
+                            <td><strong>{{ prediction.study_hours }}</strong> hrs</td>
+                            <td><strong>{{ prediction.sleep_hours }}</strong> hrs</td>
+                            <td>
+                                <span class="prediction-badge {{ 'passed' if prediction.prediction == 1 else 'failed' }}">
+                                    {{ "✅ Passed" if prediction.prediction == 1 else "❌ Failed" }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="probability-bar">
+                                    <div class="probability-label">
+                                        <span>Passed</span>
+                                        <span>{{ "%.1f"|format(prediction.probability_passed * 100) }}%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill passed" style="width: {{ prediction.probability_passed * 100 }}%">
+                                            {{ "%.0f"|format(prediction.probability_passed * 100) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="probability-bar">
+                                    <div class="probability-label">
+                                        <span>Failed</span>
+                                        <span>{{ "%.1f"|format(prediction.probability_failed * 100) }}%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill failed" style="width: {{ prediction.probability_failed * 100 }}%">
+                                            {{ "%.0f"|format(prediction.probability_failed * 100) }}%
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">📭</div>
+                    <p>No predictions yet. Make your first prediction above!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('predictionForm');
+        const messageDiv = document.getElementById('message');
+        const resultDiv = document.getElementById('predictionResult');
+        const predictBtn = document.getElementById('predictBtn');
+        const btnText = document.getElementById('btnText');
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            
+            const study_hours = document.getElementById('study_hours').value;
+            const sleep_hours = document.getElementById('sleep_hours').value;
+
+            // Show loading state
+            predictBtn.disabled = true;
+            predictBtn.classList.add('btn-loading');
+            btnText.textContent = 'Predicting...';
+            
+            // Hide previous messages
+            messageDiv.classList.remove('show');
+            resultDiv.innerHTML = '';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ study_hours, sleep_hours })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Show success message
+                    messageDiv.textContent = data.message;
+                    messageDiv.className = 'success show';
+                    
+                    // Show detailed prediction result
+                    const isPassed = data.prediction === 'Passed';
+                    resultDiv.innerHTML = `
+                        <div class="prediction-result ${isPassed ? 'passed' : 'failed'}">
+                            <h3>${isPassed ? '✅ Passed!' : '❌ Failed'}</h3>
+                            <p style="font-size: 1.1em; margin: 10px 0;">The model predicts: <strong>${data.prediction}</strong></p>
+                            <div class="probability-bars">
+                                <div class="probability-bar">
+                                    <div class="probability-label">
+                                        <span>Passed</span>
+                                        <span>${(data.probability_passed * 100).toFixed(1)}%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill passed" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="probability-bar">
+                                    <div class="probability-label">
+                                        <span>Failed</span>
+                                        <span>${(data.probability_failed * 100).toFixed(1)}%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill failed" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Animate progress bars
+                    setTimeout(() => {
+                        const passedBar = resultDiv.querySelector('.probability-bar:first-child .progress-fill');
+                        const failedBar = resultDiv.querySelector('.probability-bar:last-child .progress-fill');
+                        passedBar.style.width = (data.probability_passed * 100) + '%';
+                        failedBar.style.width = (data.probability_failed * 100) + '%';
+                    }, 100);
+                    
+                    // Reload after delay to show new prediction in table
+                    setTimeout(() => location.reload(), 3000);
+                } else {
+                    messageDiv.textContent = data.error || 'An error occurred';
+                    messageDiv.className = 'error show';
+                }
+            } catch (error) {
+                messageDiv.textContent = 'Error: ' + error.message;
+                messageDiv.className = 'error show';
+            } finally {
+                // Reset button state
+                predictBtn.disabled = false;
+                predictBtn.classList.remove('btn-loading');
+                btnText.textContent = '🔮 Predict';
+            }
+        });
+
+        // Add input validation feedback
+        const inputs = document.querySelectorAll('input[type="number"]');
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.validity.valid) {
+                    this.style.borderColor = '#84fab0';
+                } else {
+                    this.style.borderColor = '#fbc2eb';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
